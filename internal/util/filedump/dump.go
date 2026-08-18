@@ -14,8 +14,17 @@ func WriteAll(path, body string) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
 	w := bufio.NewWriter(f)
 	_, err = w.WriteString(body)
-	return err
+	if err != nil {
+		f.Close()
+		return err
+	}
+	// Flush the in-memory buffer to the file before closing; otherwise
+	// short writes stay buffered and the file ends up empty or truncated.
+	if err := w.Flush(); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
 }
